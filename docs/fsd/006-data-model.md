@@ -10,6 +10,7 @@ transactions: tables, enums, constraints, indexes, and integrity rules.
 | Feature | Persistence model |
 | Source | [`prisma/schema.prisma`](../../prisma/schema.prisma) |
 | Related | [Authentication](./001-authentication.md) · [Accounts](./002-accounts.md) · [Transactions](./003-transactions.md) |
+| Design | [SDD 006 — Persistence](../sdd/006-persistence.md) |
 
 ---
 

@@ -12,6 +12,7 @@ Dashboard metrics and activity presentation are documented in the
 | Feature | Transactions |
 | Requirements | FR-TXN-01 … FR-TXN-05 |
 | Related | [Accounts](./002-accounts.md) · [Dashboard](./004-dashboard.md) · [Data Model](./006-data-model.md) |
+| Design | [SDD 003 — Transactions](../sdd/003-transactions.md) |
 
 ---
 

@@ -9,6 +9,7 @@ configuration, and seed data.
 | --- | --- |
 | Feature | Platform / Operations |
 | Related | [FSD index](./README.md) · [Security](./007-security.md) · [Project README](../../README.md) |
+| Design | [SDD 005 — Platform & Operations](../sdd/005-platform.md) |
 
 ---
 

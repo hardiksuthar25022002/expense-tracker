@@ -11,6 +11,7 @@ actions. It is a server-rendered page backed by direct Prisma queries.
 | Feature | Dashboard / Overview |
 | Route | `/dashboard` |
 | Related | [Accounts](./002-accounts.md) · [Transactions](./003-transactions.md) · [Data Model](./006-data-model.md) |
+| Design | [SDD 004 — Dashboard](../sdd/004-dashboard.md) |
 
 ---
 

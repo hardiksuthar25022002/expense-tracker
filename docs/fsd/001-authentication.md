@@ -11,6 +11,7 @@ separately.
 | Feature | Authentication |
 | Requirements | FR-AUTH-01 … FR-AUTH-06 |
 | Related | [Security](./007-security.md) · [Data Model](./006-data-model.md) · [FSD index](./README.md) |
+| Design | [SDD 001 — Authentication](../sdd/001-authentication.md) |
 
 ---
 

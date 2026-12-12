@@ -6,9 +6,11 @@
 | --- | --- |
 | Product | Ledgerly — personal expense tracker |
 | Document | Feature-wise Functional Specification |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | December 12, 2026 |
 | Status | Implemented — milestones 1–3 |
+| Design | [Feature-wise SDD](../sdd/README.md) |
+| Process | [FSD → SDD → code → tests → commit & push](../PROCESS.md) |
 | Supersedes | `docs/FSD.md` v1.0 (single-document FSD) |
 
 The FSD is split by feature so product, engineering, and QA can work from a
@@ -28,7 +30,9 @@ Feature documents are numbered **001–007** in reading order.
 | [Data Model](./006-data-model.md) | ERD, tables, enums, constraints, indexes |
 | [Security & Privacy](./007-security.md) | Session security, authorization, threat notes, gaps |
 
-Root docs: [Documentation index](../README.md) · [Project README](../../README.md)
+Design counterparts live in the [SDD index](../sdd/README.md). Root docs:
+[Documentation index](../README.md) · [Project README](../../README.md) ·
+[Engineering process](../PROCESS.md).
 
 ---
 
@@ -60,8 +64,9 @@ Account balances update automatically with every transaction.
 ### 2.3 Out of scope
 
 Editing records, transfers, budgets, charts, recurring transactions, password
-reset, email verification, 2FA, rate limiting, auditing, and automated tests.
-See [section 7](#7-known-limitations).
+reset, email verification, 2FA, rate limiting, and auditing. See
+[section 7](#7-known-limitations) for current limitations, including the test
+backfill.
 
 ### 2.4 Personas
 
@@ -207,7 +212,7 @@ Rules:
 | Deletion | Hard deletes only; no soft delete, archive, or audit trail |
 | Time | UTC only; no user timezone/locale settings |
 | Integrity | Balances depend on the app; direct SQL edits can desynchronize them |
-| Testing | No automated suite yet; manual verification only |
+| Testing | Automated suite is being backfilled; current features were manually verified |
 | Observability | Console logs only; no metrics/tracing |
 
 ---
@@ -253,7 +258,7 @@ Rules:
 | --- | --- |
 | 4 | Edit transactions, transfers, dedicated transactions page with filters |
 | 5 | Category entity, budgets, monthly charts and reports |
-| 6 | Password reset, email verification, rate limiting, automated tests |
+| 6 | Password reset, email verification, rate limiting, automated test backfill |
 | 7 | Multi-currency conversion, recurring transactions, CSV export, audit log |
 
 ---

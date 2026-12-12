@@ -10,7 +10,9 @@ Milestones so far:
 
 ## Documentation
 
-- [Feature-wise FSD](docs/fsd/README.md) — one spec per feature, plus data model and security.
+- [Engineering process](docs/PROCESS.md) — FSD → SDD → code → tests → commit & push.
+- [Feature-wise FSD](docs/fsd/README.md) — what each feature must do.
+- [Feature-wise SDD](docs/sdd/README.md) — how each feature is designed and tested.
 - [Docs index](docs/README.md)
 
 ## Stack
@@ -177,5 +179,5 @@ docker-compose.yml       # db + migrate + app
 - Dedicated transactions page with search, date range, and category filters
 - Monthly budgets and category charts
 - Password reset and email verification
-- Automated tests (Playwright + Vitest)
+- Backfill the automated test suite (Vitest + Playwright) under the new process
 # expense-tracker

@@ -9,6 +9,7 @@ considerations, and known gaps for the current implementation.
 | --- | --- |
 | Feature | Security and privacy |
 | Related | [Authentication](./001-authentication.md) · [Data Model](./006-data-model.md) · [FSD index](./README.md) |
+| Design | [SDD 007 — Security Architecture](../sdd/007-security.md) |
 
 ---
 

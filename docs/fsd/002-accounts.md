@@ -10,6 +10,7 @@ deletion, and balance semantics. Transactions are documented separately.
 | Feature | Accounts |
 | Requirements | FR-ACC-01 … FR-ACC-04 |
 | Related | [Transactions](./003-transactions.md) · [Dashboard](./004-dashboard.md) · [Data Model](./006-data-model.md) |
+| Design | [SDD 002 — Accounts](../sdd/002-accounts.md) |
 
 ---
 
