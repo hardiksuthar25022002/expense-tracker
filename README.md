@@ -10,7 +10,7 @@ Milestones so far:
 
 ## Documentation
 
-- [Functional Specification (FSD)](docs/FSD.md) — all implemented features, APIs, data model, rules, and limitations.
+- [Feature-wise FSD](docs/fsd/README.md) — one spec per feature, plus data model and security.
 - [Docs index](docs/README.md)
 
 ## Stack
