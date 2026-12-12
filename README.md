@@ -8,6 +8,11 @@ Milestones so far:
 - **Accounts** — add, list, and delete financial accounts (cash, bank, card, savings, wallet, investment) with currency and starting balance.
 - **Transactions** — log income and expenses against an account, list recent activity, delete entries, and keep account balances in sync automatically.
 
+## Documentation
+
+- [Functional Specification (FSD)](docs/FSD.md) — all implemented features, APIs, data model, rules, and limitations.
+- [Docs index](docs/README.md)
+
 ## Stack
 
 | Layer      | Choice                                      |
