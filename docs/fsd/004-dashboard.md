@@ -31,7 +31,7 @@ actions. It is a server-rendered page backed by direct Prisma queries.
 
 ## 3. Data loading
 
-The page resolves the current user, then runs four queries in parallel:
+The page resolves the current user, then runs five queries in parallel:
 
 1. All owned accounts (oldest first): `id`, `name`, `type`, `currency`, `balance`.
 2. Latest 8 transactions (`date` desc, `createdAt` desc) with account name and
@@ -39,6 +39,8 @@ The page resolves the current user, then runs four queries in parallel:
 3. Count of all owned transactions.
 4. All expenses dated on/after the first day of the current UTC month, with the
    account currency.
+5. The user's custom category names, merged with built-in categories for the
+   transaction dialog.
 
 The whole page is dynamic (`force-dynamic`) and refreshes after any
 account/transaction mutation via `router.refresh()`.

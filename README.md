@@ -6,7 +6,7 @@ Milestones so far:
 
 - **Authentication** — registration, login, logout, protected dashboard, and database-backed sessions.
 - **Accounts** — add, list, and delete financial accounts (cash, bank, card, savings, wallet, investment) with currency and starting balance.
-- **Transactions** — log income and expenses against an account, list recent activity, delete entries, and keep account balances in sync automatically.
+- **Transactions** — log income and expenses against an account, choose from built-in or custom categories, list recent activity, delete entries, and keep account balances in sync automatically.
 
 ## Documentation
 
@@ -85,6 +85,8 @@ Open http://localhost:3000.
 | `npm run dev`       | Start Next.js in development mode         |
 | `npm run build`     | Production build (standalone output)      |
 | `npm start`         | Serve the production build                |
+| `npm run typecheck` | TypeScript check without emitting         |
+| `npm test`          | Run Vitest unit/route tests               |
 | `npm run db:migrate`| Create/apply a migration in development   |
 | `npm run db:deploy` | Apply pending migrations (production)     |
 | `npm run db:seed`   | Seed the demo user                        |
@@ -152,23 +154,26 @@ The session cookie is `httpOnly`, `SameSite=Lax`, and `Secure` in production. Pr
 
 ```
 prisma/
-  schema.prisma          # User, Account, Transaction models + migration history
+  schema.prisma          # User, Account, Transaction, Category models
   seed.ts                # Demo user, accounts, and transactions
 src/
   app/
     api/auth/            # register, login, logout, me
     api/accounts/        # list, create, delete accounts
     api/transactions/    # list, create, delete transactions
+    api/categories/      # list/add per-user custom categories
     api/health/          # DB health probe
     dashboard/           # protected layout + overview
     login/  register/    # auth pages
   components/            # auth forms, account & transaction dialogs
   lib/
     accounts.ts          # account types, currencies, formatting
-    transactions.ts      # transaction types, categories, date formatting
+    categories.ts        # built-ins, default, merge helpers
+    transactions.ts      # transaction types, date formatting
     auth.ts              # JWT session helpers
     prisma.ts            # Prisma client singleton
     validation.ts        # Zod schemas
+vitest.config.mts        # Vitest configuration
 Dockerfile               # deps → builder → migrator → runner
 docker-compose.yml       # db + migrate + app
 ```
@@ -179,5 +184,5 @@ docker-compose.yml       # db + migrate + app
 - Dedicated transactions page with search, date range, and category filters
 - Monthly budgets and category charts
 - Password reset and email verification
-- Backfill the automated test suite (Vitest + Playwright) under the new process
+- Expand automated tests: DB-backed integration and Playwright E2E
 # expense-tracker

@@ -13,7 +13,7 @@ The FSD describes **what** each feature must do.
 | [FSD Index & System Overview](./fsd/README.md) | Product scope, architecture, roles, routes, shared rules, NFRs, limitations, roadmap |
 | [Authentication](./fsd/001-authentication.md) | Registration, login, logout, sessions, route protection |
 | [Accounts](./fsd/002-accounts.md) | Account types, currencies, balances, creation, deletion |
-| [Transactions](./fsd/003-transactions.md) | Income/expense entry, validation, atomic balance sync, deletion |
+| [Transactions](./fsd/003-transactions.md) | Income/expense entry, categories, validation, atomic balance sync, deletion |
 | [Dashboard](./fsd/004-dashboard.md) | Summary metrics, recent activity, account cards, empty states |
 | [Platform & Operations](./fsd/005-platform.md) | Health checks, migrations, 404, Docker, environment, seed data |
 | [Data Model](./fsd/006-data-model.md) | ERD, tables, enums, constraints, indexes, integrity rules |
@@ -32,7 +32,7 @@ plan and requirement traceability.
 | [SDD Index](./sdd/README.md) | Design baseline, conventions, document map |
 | [Authentication](./sdd/001-authentication.md) | JWT sessions, auth APIs, guards, auth forms |
 | [Accounts](./sdd/002-accounts.md) | Account data access, CRUD APIs, dialogs, cards |
-| [Transactions](./sdd/003-transactions.md) | Atomic balance sync, transaction APIs, entry UI |
+| [Transactions](./sdd/003-transactions.md) | Atomic balance sync, transaction/category APIs, entry UI |
 | [Dashboard](./sdd/004-dashboard.md) | Server queries, derived metrics, rendering, empty states |
 | [Platform](./sdd/005-platform.md) | Docker stages, Compose orchestration, health, migrations, seed |
 | [Persistence](./sdd/006-persistence.md) | Prisma client, schema, constraints, transactions, serialization |
@@ -40,7 +40,7 @@ plan and requirement traceability.
 
 ## Source of truth
 
-This documentation reflects the code in this repository at **December 12, 2026**.
+This documentation reflects the code in this repository at **December 13, 2026**.
 If behavior changes, update the relevant FSD and SDD in the same change as the
 code, following the [process](./PROCESS.md).
 

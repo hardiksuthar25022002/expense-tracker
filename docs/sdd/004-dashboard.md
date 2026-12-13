@@ -8,7 +8,7 @@ requirements rather than `FR-` IDs; traceability is mapped in §8.
 | Concern | Decision |
 | --- | --- |
 | Rendering | React Server Component, `dynamic = "force-dynamic"` |
-| Data access | Four parallel Prisma queries in the page module |
+| Data access | Five parallel Prisma queries in the page module |
 | Client islands | Add-account dialog, add-transaction dialog, delete buttons |
 | Refresh | `router.refresh()` after successful mutations |
 | Aggregation | In-page calculation; no database aggregate queries |
@@ -57,6 +57,7 @@ const [accounts, recentTransactions, transactionCount, monthExpenses] =
     prisma.transaction.findMany({ where: { userId }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 8, select: {...} }),
     prisma.transaction.count({ where: { userId } }),
     prisma.transaction.findMany({ where: { userId, type: "EXPENSE", date: { gte: monthStart } }, select: {...} }),
+    prisma.category.findMany({ where: { userId }, orderBy: { name: "asc" }, select: { name: true } }),
   ]);
 ```
 
@@ -66,13 +67,14 @@ const [accounts, recentTransactions, transactionCount, monthExpenses] =
 | Recent activity | txn fields + account name/currency | `transactions_userId_date_idx` |
 | Count | `COUNT(*)` | `transactions_userId_date_idx` |
 | Month expenses | amount + account currency | `transactions_userId_date_idx` |
+| Categories | custom category names | `categories_userId_idx` |
 
 `monthStart = new Date(Date.UTC(year, month, 1))`; the transaction date column
 is `@db.Date`, so the comparison is a calendar-date boundary.
 
 The queries intentionally run in parallel; there is no single SQL aggregate.
 This keeps the code simple at current data volumes but means the page performs
-four round trips.
+five round trips.
 
 ---
 
@@ -138,8 +140,9 @@ plain integer.
 ### Client islands
 
 - Dialogs handle their own pending/error state and call `router.refresh()`.
+- Add-transaction dialogs receive the merged category list from the server.
 - Delete buttons confirm, call the API, and refresh.
-- Because the page is dynamic, refresh re-runs all four queries.
+- Because the page is dynamic, refresh re-runs all five queries.
 
 ### Accessibility
 
@@ -152,7 +155,7 @@ plain integer.
 ## 6. Performance and caching
 
 - `force-dynamic` prevents stale financial data.
-- Four parallel queries keep latency close to the slowest query.
+- Five parallel queries keep latency close to the slowest query.
 - Recent activity is capped at 8; the count query avoids loading all rows.
 - Month expenses are loaded in full and aggregated in JS; acceptable for
   personal-scale data, but a `groupBy` would scale better.
@@ -206,6 +209,7 @@ straightforward.
 | FSD section | Implementation | Planned tests |
 | --- | --- | --- |
 | §3 Data loading | `dashboard/page.tsx` queries | integration |
+| §3 Categories | custom category query + dialog prop | unit + integration |
 | §4.1 Total balance | page calculation | unit + E2E |
 | §4.2 This month | month filter + currency map | unit + E2E |
 | §4.3 Transactions | `count` query | integration |
@@ -219,7 +223,7 @@ straightforward.
 ## 9. Risks and future work
 
 - In-page aggregation is not reusable or unit-testable; extract helpers.
-- Four queries per render; consider `groupBy` or a single SQL view later.
+- Five queries per render; consider `groupBy` or a single SQL view later.
 - No charts, date filters, pagination, or “view all” page.
 - Mixed currencies are blocked rather than converted.
 - No loading skeletons; slow queries block navigation.

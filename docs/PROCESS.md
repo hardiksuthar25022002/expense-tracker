@@ -186,14 +186,16 @@ before the code is committed.
 
 ### Current baseline and bootstrap
 
-The existing app was built before this process and has **no automated test
-suite**. Until the harness exists:
+The process was introduced after the initial app was built. A Vitest harness is
+now in place with unit and route tests for category behavior and validation.
 
-1. The first code change that needs tests must add the minimal Vitest setup, or
-   an explicit, time-boxed exception is recorded in the SDD.
-2. Backfill priority: transactions/balance math → auth/authorization →
+1. New code must add tests to the existing Vitest suite.
+2. Database-backed integration tests and Playwright E2E are not wired yet; a
+   change needing them must add the minimal harness or record a time-boxed
+   exception in the SDD.
+3. Backfill priority: transactions/balance math → auth/authorization →
    accounts → dashboard metrics → platform smoke.
-3. Exceptions do not waive the requirement for security or balance-integrity
+4. Exceptions do not waive the requirement for security or balance-integrity
    tests.
 
 ---
@@ -273,12 +275,19 @@ same change.
 
 ## 11. Tooling roadmap
 
-Target npm scripts:
+Available npm scripts:
 
 | Script | Purpose |
 | --- | --- |
 | `typecheck` | `tsc --noEmit` |
-| `test` | Vitest unit/integration |
+| `test` | Vitest unit and route tests |
+| `test:watch` | Vitest watch mode |
+
+Target scripts:
+
+| Script | Purpose |
+| --- | --- |
+| `test:integration` | Vitest against a disposable PostgreSQL database |
 | `test:e2e` | Playwright |
 | `docs:check` | Relative-link validation |
 | `verify` | typecheck + test + build + docs check |

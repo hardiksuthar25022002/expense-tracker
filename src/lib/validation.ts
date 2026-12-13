@@ -52,6 +52,14 @@ export const accountSchema = z.object({
     .default(0),
 });
 
+export const categoryNameSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Category name is required.")
+    .max(40, "Category name must be at most 40 characters."),
+});
+
 export const transactionSchema = z.object({
   accountId: z.string().min(1, "Choose an account."),
   type: z.enum(TRANSACTION_TYPE_VALUES, {

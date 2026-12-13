@@ -127,6 +127,7 @@ export async function GET() {
 | `20261207025907_init` | `users` |
 | `20261207032359_add_accounts` | `accounts`, `AccountType` |
 | `20261212130751_add_transactions` | `transactions`, `TransactionType` |
+| `20261213000000_add_categories` | `categories` |
 
 Rules:
 

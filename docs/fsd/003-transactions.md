@@ -10,7 +10,7 @@ Dashboard metrics and activity presentation are documented in the
 | Field | Value |
 | --- | --- |
 | Feature | Transactions |
-| Requirements | FR-TXN-01 … FR-TXN-05 |
+| Requirements | FR-TXN-01 … FR-TXN-06 |
 | Related | [Accounts](./002-accounts.md) · [Dashboard](./004-dashboard.md) · [Data Model](./006-data-model.md) |
 | Design | [SDD 003 — Transactions](../sdd/003-transactions.md) |
 
@@ -27,7 +27,7 @@ The “Add transaction” dialog collects:
 | Type | `EXPENSE` (default) or `INCOME` |
 | Amount | Required, 0.01–1,000,000,000, positive only; two-decimal storage |
 | Account | Required; must belong to the current user |
-| Category | Required, trimmed, 1–40 characters; free text with suggestions |
+| Category | Required, trimmed, 1–40 characters; selected from the user's category list; defaults to `Other` |
 | Date | Required, `YYYY-MM-DD`; stored as a UTC calendar date |
 | Description | Optional, ≤120 characters; blank becomes `null` |
 
@@ -35,9 +35,13 @@ Behavior:
 
 - The account selector shows name and currency.
 - The dialog indicates the currency the amount will be recorded in.
-- Category suggestions: Food & dining, Groceries, Transport, Housing,
-  Utilities, Shopping, Health, Entertainment, Travel, Education, Salary,
-  Freelance, Investments, Gifts, Other.
+- Built-in categories: Food & dining, Groceries, Transport, Housing, Utilities,
+  Shopping, Health, Entertainment, Travel, Education, Salary, Freelance,
+  Investments, Gifts, Other.
+- The category select combines built-in categories with the user's persisted
+  custom categories and defaults to **Other**.
+- A **+ Add category** action opens an inline input; a successful add persists
+  the category and selects it immediately.
 - Date defaults to today.
 - Expenses render in rose with a minus sign; income in emerald with a plus.
 - Success returns `201`; the dashboard refreshes.
@@ -50,6 +54,8 @@ Behavior:
 - [x] Date defaults to today.
 - [x] Invalid amount/category/date produce readable errors.
 - [x] Amount is rounded to two decimals.
+- [x] Category defaults to Other.
+- [x] A custom category can be added inline and is selected immediately.
 
 ### FR-TXN-02 — Ownership and validation
 
@@ -112,6 +118,31 @@ Example (verified):
 - [x] Another user's transaction cannot be deleted.
 - [x] Dashboard lists and counts refresh.
 
+### FR-TXN-06 — Category options and custom categories
+
+- Built-in categories are available to every user and do not need seeding.
+- A user may add custom categories; each is persisted per user and remains
+  available in future transaction dialogs.
+- Names are trimmed, 1–40 characters, and unique per user case-insensitively.
+- Adding a name that already exists as a built-in or custom category returns
+  `409` with a readable message.
+- `GET /api/categories` returns built-in categories followed by the user's
+  custom categories, alphabetically, with case-insensitive duplicates removed.
+- `POST /api/categories` creates a custom category and returns `201`.
+- The transaction dialog defaults to `Other` and can add a category inline
+  without leaving the dialog.
+- Transactions continue to store the category name as a snapshot; adding or
+  renaming categories does not rewrite historical transactions.
+
+**Acceptance criteria**
+
+- [x] The category select has a default value.
+- [x] Built-in category options are always available.
+- [x] A custom category can be added and persists across dialog reopen/reload.
+- [x] Duplicate names (including built-in names) are rejected.
+- [x] Another user cannot see or create categories for a different account.
+- [x] Unauthenticated category requests return `401`.
+
 ---
 
 ## 3. Data semantics
@@ -133,9 +164,16 @@ Example (verified):
 
 ### 3.3 Categories
 
-- Free text, no category table.
-- Suggestions improve speed but are not enforced.
-- Any 1–40 character value is accepted.
+- Built-in category names live in `src/lib/categories.ts`.
+- Custom categories are stored in the `categories` table, scoped to the user.
+- The transaction form selects from the merged list; `Other` is the default.
+- Transaction rows store the category name as a string snapshot. There is no
+  foreign key, so deleting/renaming a category does not alter history.
+- Names are unique per user case-insensitively; built-ins are reserved.
+- Custom categories can be added but not renamed or deleted in the current UI.
+- The UI restricts new entries to the merged list; the transaction API still
+  accepts any trimmed 1–40 character category string for backward
+  compatibility.
 
 ### 3.4 Deletion cascade
 
@@ -195,6 +233,32 @@ Errors: `400`, `401`, `404`, `500`.
 `200 OK` → `{ "ok": true }`.
 Errors: `401`, `404`, `500`.
 
+### `GET /api/categories`
+
+`200 OK`
+
+```json
+{
+  "categories": ["Food & dining", "Groceries", "Other", "Coffee"]
+}
+```
+
+Built-ins come first in the documented order, followed by custom categories in
+alphabetical order. Duplicates are removed case-insensitively.
+
+Errors: `401`.
+
+### `POST /api/categories`
+
+```json
+{ "name": "Coffee" }
+```
+
+`201 Created` → `{ "category": { "id": "cmx...", "name": "Coffee", "createdAt": "..." } }`.
+
+Errors: `400` invalid name, `401` unauthenticated, `409` duplicate/reserved
+name, `500` unexpected failure.
+
 ---
 
 ## 5. Validation and errors
@@ -205,6 +269,7 @@ Errors: `401`, `404`, `500`.
 | type | `INCOME` / `EXPENSE` | `400` |
 | amount | finite, 0.01–1e9 | `400` |
 | category | trimmed, 1–40 | `400` |
+| category option | trimmed, 1–40, unique per user; built-ins reserved | `400` / `409` |
 | description | ≤120, optional | `400` |
 | date | `YYYY-MM-DD` | `400` |
 | not authenticated | — | `401` |
@@ -230,6 +295,10 @@ UI behavior:
 - [ ] Transaction using another user's account → `404`.
 - [ ] Amount 0 or negative → `400`.
 - [ ] Missing category or invalid date → `400`.
+- [ ] Category defaults to Other.
+- [ ] Add a custom category → persists and is selected.
+- [ ] Duplicate/built-in category name → `409`.
+- [ ] Category list is per user; no cross-user leakage.
 - [ ] Deleting an account removes its transactions.
 - [ ] Dashboard shows latest 8 with a “showing latest” note when more exist.
 - [ ] Monthly metric counts only current UTC month's expenses.
@@ -242,7 +311,8 @@ UI behavior:
 - No transfers between accounts.
 - No search, filters, date ranges, or pagination UI.
 - No recurring transactions.
-- No category entity or management.
+- Categories can be added but not renamed or deleted.
+- No category management screen; additions happen inside the transaction dialog.
 - No attachment/receipt support.
 - UTC-only dates; no user timezone.
 - API list capped at 100.

@@ -2,8 +2,9 @@
 
 ## 1. Purpose and scope
 
-Defines the PostgreSQL schema used by authentication, accounts, and
-transactions: tables, enums, constraints, indexes, and integrity rules.
+Defines the PostgreSQL schema used by authentication, accounts, transactions,
+and per-user categories: tables, enums, constraints, indexes, and integrity
+rules.
 
 | Field | Value |
 | --- | --- |
@@ -20,6 +21,7 @@ transactions: tables, enums, constraints, indexes, and integrity rules.
 erDiagram
   User ||--o{ Account : owns
   User ||--o{ Transaction : records
+  User ||--o{ Category : defines
   Account ||--o{ Transaction : contains
 
   User {
@@ -54,15 +56,26 @@ erDiagram
     datetime createdAt
     datetime updatedAt
   }
+
+  Category {
+    string id PK
+    string userId FK
+    string name
+    datetime createdAt
+    datetime updatedAt
+  }
 ```
 
 Relationships:
 
 - A user has many accounts.
 - A user has many transactions.
+- A user has many custom categories.
 - An account has many transactions.
 - Transactions carry both `userId` and `accountId`; both must belong to the
   same user (enforced by application logic).
+- Transactions store a category name snapshot and do not reference the
+  `categories` table; built-in categories are code constants.
 
 ---
 
@@ -120,6 +133,24 @@ Indexes:
 
 Cascade: deleting a user or account removes related transactions.
 
+### 3.4 `categories`
+
+| Column | Type | Constraints |
+| --- | --- | --- |
+| `id` | text | Primary key, cuid |
+| `userId` | text | FK → `users.id`, cascade delete |
+| `name` | text | Not null, trimmed, 1–40 chars |
+| `createdAt` | timestamp | Default now |
+| `updatedAt` | timestamp | Auto-updated |
+
+Constraints and indexes:
+
+- Unique `(userId, name)` — custom category names unique per user.
+- Index `(userId)`.
+- Cascade: deleting a user removes custom categories.
+- Built-in category names are application constants and reserved; they are not
+  stored in this table.
+
 ---
 
 ## 4. Enumerations
@@ -148,6 +179,9 @@ Stored as `char(3)`.
 | --- | --- |
 | Email unique | Database unique constraint + API `409` |
 | Account name unique per user | Database unique `(userId, name)` + API `409` |
+| Category name unique per user | Database unique `(userId, name)` + API `409` |
+| Built-in category names reserved | Application check before insert |
+| Transaction category is a snapshot | No foreign key; name stored on transaction |
 | Passwords hashed | Application (bcrypt, cost 12) |
 | Rows scoped to owner | Application queries filter on `userId` |
 | Account/transaction ownership matches | Application checks account before insert |
@@ -185,8 +219,9 @@ reconciliation job.
 | Register | Insert user |
 | Add account | Insert account with starting balance |
 | Add transaction | Insert transaction + adjust account balance |
+| Add category | Insert custom category for the user |
 | Delete transaction | Delete transaction + reverse balance effect |
 | Delete account | Delete account + cascade its transactions |
-| Delete user | Not exposed by UI; would cascade accounts/transactions |
+| Delete user | Not exposed by UI; would cascade accounts/transactions/categories |
 
 No soft deletes, archives, or audit history exist.

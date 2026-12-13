@@ -3,7 +3,10 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-import { TRANSACTION_CATEGORIES } from "@/lib/transactions";
+import {
+  DEFAULT_TRANSACTION_CATEGORY,
+  mergeCategoryNames,
+} from "@/lib/categories";
 
 type AccountOption = {
   id: string;
@@ -13,6 +16,7 @@ type AccountOption = {
 
 type AddTransactionDialogProps = {
   accounts: AccountOption[];
+  categories: string[];
   buttonLabel?: string;
   variant?: "primary" | "outline";
 };
@@ -27,26 +31,37 @@ const selectClasses = `${inputClasses} appearance-none pr-10`;
 
 export function AddTransactionDialog({
   accounts,
+  categories,
   buttonLabel = "Add transaction",
   variant = "primary",
 }: AddTransactionDialogProps) {
   const router = useRouter();
   const titleId = useId();
-  const categoryListId = useId();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [type, setType] = useState<"EXPENSE" | "INCOME">("EXPENSE");
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
+  const [category, setCategory] = useState(DEFAULT_TRANSACTION_CATEGORY);
+  const [addedCategories, setAddedCategories] = useState<string[]>([]);
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  const [categoryPending, setCategoryPending] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
 
   const selectedAccount = accounts.find((account) => account.id === accountId);
   const hasAccounts = accounts.length > 0;
+  const categoryOptions = mergeCategoryNames([
+    ...categories,
+    ...addedCategories,
+  ]);
+  const busy = pending || categoryPending;
 
   useEffect(() => {
     if (!open) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !pending) {
+      if (event.key === "Escape" && !busy) {
         setOpen(false);
       }
     }
@@ -59,29 +74,102 @@ export function AddTransactionDialog({
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, pending]);
+  }, [open, busy]);
 
   function openDialog() {
     setError(null);
     setType("EXPENSE");
     setAccountId(accounts[0]?.id ?? "");
+    setCategory(DEFAULT_TRANSACTION_CATEGORY);
+    setAddingCategory(false);
+    setNewCategory("");
+    setCategoryError(null);
     setOpen(true);
   }
 
   function closeDialog() {
-    if (!pending) {
+    if (!busy) {
       setOpen(false);
+    }
+  }
+
+  async function handleAddCategory() {
+    if (categoryPending) return;
+
+    const name = newCategory.trim();
+
+    if (!name) {
+      setCategoryError("Enter a category name.");
+      return;
+    }
+
+    if (name.length > 40) {
+      setCategoryError("Category name must be at most 40 characters.");
+      return;
+    }
+
+    const existing = categoryOptions.find(
+      (option) => option.toLowerCase() === name.toLowerCase(),
+    );
+
+    if (existing) {
+      setCategory(existing);
+      setAddingCategory(false);
+      setNewCategory("");
+      setCategoryError(null);
+      return;
+    }
+
+    setCategoryPending(true);
+    setCategoryError(null);
+
+    try {
+      const response = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+
+      const data = (await response.json().catch(() => null)) as {
+        error?: string;
+        category?: { id: string; name: string };
+      } | null;
+
+      if (response.status === 401) {
+        setCategoryPending(false);
+        router.replace("/login");
+        return;
+      }
+
+      if (!response.ok) {
+        setCategoryError(
+          data?.error ?? "Unable to add this category. Please try again.",
+        );
+        setCategoryPending(false);
+        return;
+      }
+
+      const addedName = data?.category?.name ?? name;
+
+      setAddedCategories((current) => [...current, addedName]);
+      setCategory(addedName);
+      setAddingCategory(false);
+      setNewCategory("");
+      setCategoryPending(false);
+    } catch {
+      setCategoryError("Unable to reach the server. Please try again.");
+      setCategoryPending(false);
     }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (pending || !hasAccounts) return;
+    if (pending || categoryPending || addingCategory || !hasAccounts) return;
 
     const formData = new FormData(event.currentTarget);
     const amount = Number(formData.get("amount") ?? 0);
-    const category = String(formData.get("category") ?? "").trim();
+    const selectedCategory = category.trim();
     const description = String(formData.get("description") ?? "").trim();
     const date = String(formData.get("date") ?? "");
 
@@ -90,8 +178,8 @@ export function AddTransactionDialog({
       return;
     }
 
-    if (!category) {
-      setError("Choose or enter a category.");
+    if (!selectedCategory) {
+      setError("Choose a category.");
       return;
     }
 
@@ -111,7 +199,7 @@ export function AddTransactionDialog({
           accountId,
           type,
           amount,
-          category,
+          category: selectedCategory,
           description: description || undefined,
           date,
         }),
@@ -317,24 +405,87 @@ export function AddTransactionDialog({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <label htmlFor="transaction-category" className={labelClasses}>
-                    Category
-                  </label>
-                  <input
-                    id="transaction-category"
-                    name="category"
-                    type="text"
-                    required
-                    maxLength={40}
-                    list={categoryListId}
-                    placeholder="e.g. Groceries"
-                    className={inputClasses}
-                  />
-                  <datalist id={categoryListId}>
-                    {TRANSACTION_CATEGORIES.map((category) => (
-                      <option key={category} value={category} />
-                    ))}
-                  </datalist>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="transaction-category"
+                      className={labelClasses}
+                    >
+                      Category
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddingCategory((current) => !current);
+                        setCategoryError(null);
+                      }}
+                      className="text-xs font-medium text-emerald-300 transition hover:text-emerald-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                    >
+                      {addingCategory ? "Cancel" : "+ Add category"}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <select
+                      id="transaction-category"
+                      name="category"
+                      value={category}
+                      onChange={(event) => setCategory(event.target.value)}
+                      className={selectClasses}
+                    >
+                      {categoryOptions.map((option) => (
+                        <option
+                          key={option}
+                          value={option}
+                          className="bg-[#0b1019] text-white"
+                        >
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                    <Chevron />
+                  </div>
+
+                  {addingCategory ? (
+                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                      <label htmlFor="new-category" className="sr-only">
+                        New category name
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          id="new-category"
+                          value={newCategory}
+                          onChange={(event) =>
+                            setNewCategory(event.target.value)
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              void handleAddCategory();
+                            }
+                          }}
+                          maxLength={40}
+                          placeholder="New category"
+                          className={inputClasses}
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void handleAddCategory()}
+                          disabled={categoryPending}
+                          className="shrink-0 rounded-xl bg-emerald-400 px-3 py-2 text-sm font-semibold text-[#04120c] transition hover:bg-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {categoryPending ? "Adding…" : "Add"}
+                        </button>
+                      </div>
+                      {categoryError ? (
+                        <p
+                          role="alert"
+                          className="mt-2 text-xs text-rose-300"
+                        >
+                          {categoryError}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="space-y-2">
@@ -380,7 +531,7 @@ export function AddTransactionDialog({
                 </button>
                 <button
                   type="submit"
-                  disabled={pending}
+                  disabled={pending || categoryPending || addingCategory}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-[#04120c] transition hover:bg-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1019] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {pending ? (

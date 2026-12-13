@@ -3,7 +3,8 @@
 ## 1. Scope and references
 
 Implements [FSD 006](../fsd/006-data-model.md): the PostgreSQL schema, Prisma
-access layer, migrations, integrity rules, serialization, and seeding.
+access layer, migrations, integrity rules, serialization, and seeding, including
+per-user custom categories.
 
 | Concern | Decision |
 | --- | --- |
@@ -69,7 +70,7 @@ if (process.env.NODE_ENV !== "production") {
 | `createdAt` | timestamp | `now()` |
 | `updatedAt` | timestamp | `@updatedAt` |
 
-Relations: one-to-many accounts and transactions.
+Relations: one-to-many accounts, transactions, and custom categories.
 
 ### 3.2 `accounts`
 
@@ -89,7 +90,26 @@ Constraints/indexes:
 - `@@index([userId])` → `accounts_userId_idx`.
 - `@@map("accounts")`.
 
-### 3.3 `transactions`
+### 3.3 `categories`
+
+| Column | Type | Rules |
+| --- | --- | --- |
+| `id` | text | PK, `cuid()` |
+| `userId` | text | FK → users, cascade delete |
+| `name` | text | 1–40 chars; unique per user |
+| `createdAt` / `updatedAt` | timestamp | audit |
+
+Constraints/indexes:
+
+- `@@unique([userId, name])` → `categories_userId_name_key`.
+- `@@index([userId])` → `categories_userId_idx`.
+- `@@map("categories")`.
+
+Only custom categories are stored. Built-in names live in
+`src/lib/categories.ts`; the API merges both lists and rejects reserved names.
+Transactions keep a category string snapshot and have no FK to this table.
+
+### 3.4 `transactions`
 
 | Column | Type | Rules |
 | --- | --- | --- |
@@ -109,7 +129,7 @@ Constraints/indexes:
 - `@@index([accountId])` → account-scoped queries/cascade.
 - `@@map("transactions")`.
 
-### 3.4 Enums
+### 3.5 Enums
 
 - `AccountType`: `CASH`, `BANK`, `CREDIT_CARD`, `SAVINGS`, `WALLET`,
   `INVESTMENT`, `OTHER`.
@@ -126,6 +146,9 @@ The TypeScript option arrays in `src/lib/accounts.ts` and
 | --- | --- |
 | User email unique | DB unique + app pre-check + `P2002` |
 | Account name unique per user | DB unique + `P2002` → 409 |
+| Category name unique per user | DB unique + app case-insensitive check + `P2002` → 409 |
+| Built-in category names reserved | App check against constants |
+| Transaction category snapshot | String column, no FK |
 | Password hashed | Application (bcrypt) |
 | Valid account type | Zod enum + DB enum |
 | Valid currency | Zod enum + `char(3)` |
@@ -152,6 +175,7 @@ Not enforced at the DB layer:
 | `20261207025907_init` | `users` |
 | `20261207032359_add_accounts` | `accounts`, `AccountType` |
 | `20261212130751_add_transactions` | `transactions`, `TransactionType` |
+| `20261213000000_add_categories` | `categories` |
 
 Workflow:
 
@@ -183,6 +207,9 @@ Rules:
 
 ### 6.2 Writes
 
+- List categories: `findMany({ where: { userId }, orderBy: { name: "asc" } })`.
+- Create category: case-insensitive duplicate/reserved check, then insert with
+  `userId`; `P2002` → 409.
 - Create account: insert with `userId`; no cross-row effects.
 - Create transaction: verify `account.findFirst({ id, userId })`, then
   `$transaction([create, balance increment/decrement])`.
@@ -237,9 +264,11 @@ Rules:
 ### Integration (dedicated test database)
 
 - Apply all migrations to an empty database.
-- Verify unique constraints (`users.email`, `accounts(userId,name)`).
-- Verify cascades: delete user → accounts/transactions gone; delete account →
-  transactions gone.
+- Verify unique constraints (`users.email`, `accounts(userId,name)`,
+  `categories(userId,name)`).
+- Verify cascades: delete user → accounts/transactions/categories gone; delete
+  account → transactions gone.
+- Verify category queries are user-scoped and built-in names are rejected.
 - Verify Decimal precision and date-only storage.
 - Verify ownership filters return no foreign rows.
 - Verify transaction atomicity: forced failure rolls back both insert and
@@ -266,13 +295,16 @@ instance (Compose service or Testcontainers).
 | §4 Constraints / indexes | migration SQL | integration |
 | §5 Integrity rules | validation + route handlers + transactions | integration |
 | §6 Serialization | route handlers `.toString()` | integration |
+| §3.3 Categories | `Category` model, `src/lib/categories.ts` | unit + integration |
 | §7 Seed | `prisma/seed.ts` | integration |
 
 ## 11. Risks and future work
 
 - No DB check constraints for currency or positive amounts.
 - No row-level security; application filters are mandatory.
-- Case-sensitive email uniqueness relies on normalization.
+- Case-sensitive email/category uniqueness relies on application normalization;
+  a concurrent case-variant category insert is still possible.
+- Custom categories have no rename/delete flow and no audit history.
 - Balance can drift if rows are edited outside application logic.
 - No soft deletes, audit history, or point-in-time recovery configured.
 - Generated client is committed under `src/generated/prisma`; keep it in sync.

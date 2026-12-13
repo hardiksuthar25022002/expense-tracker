@@ -6,8 +6,8 @@
 | --- | --- |
 | Product | Ledgerly — personal expense tracker |
 | Document | Feature-wise Functional Specification |
-| Version | 1.2 |
-| Date | December 12, 2026 |
+| Version | 1.3 |
+| Date | December 13, 2026 |
 | Status | Implemented — milestones 1–3 |
 | Design | [Feature-wise SDD](../sdd/README.md) |
 | Process | [FSD → SDD → code → tests → commit & push](../PROCESS.md) |
@@ -24,7 +24,7 @@ Feature documents are numbered **001–007** in reading order.
 | --- | --- |
 | [Authentication](./001-authentication.md) | Registration, login, logout, sessions, route protection |
 | [Accounts](./002-accounts.md) | Financial accounts, types, currencies, balances, deletion |
-| [Transactions](./003-transactions.md) | Income/expense entry, validation, balance synchronization, deletion |
+| [Transactions](./003-transactions.md) | Income/expense entry, categories, validation, balance synchronization, deletion |
 | [Dashboard](./004-dashboard.md) | Summary metrics, recent activity, account cards, empty states |
 | [Platform & Operations](./005-platform.md) | Health check, migrations, 404, Docker, environment, seed data |
 | [Data Model](./006-data-model.md) | ERD, tables, enums, constraints, indexes |
@@ -55,7 +55,8 @@ Account balances update automatically with every transaction.
 1. Email/password registration and login with cookie sessions.
 2. Logout and server-side protection of private pages and APIs.
 3. Multiple accounts per user with type, currency, and balance.
-4. Income and expense transactions linked to an account.
+4. Income and expense transactions linked to an account, with built-in and
+   per-user custom categories.
 5. Automatic balance updates on transaction create/delete.
 6. Dashboard metrics, account cards, and recent activity.
 7. Demo seed data.
@@ -108,6 +109,7 @@ flowchart LR
 - Sessions are stateless JWTs in an httpOnly cookie. `getCurrentUser()` resolves
   the user from the database and is wrapped in React `cache` per request.
 - Balance mutations run inside a Prisma transaction.
+- Built-in categories are code constants; custom categories are per-user rows.
 - The app is stateless; PostgreSQL is the only persistent store.
 
 ---
@@ -117,7 +119,7 @@ flowchart LR
 | Actor | Access |
 | --- | --- |
 | Anonymous visitor | `/login`, `/register`, `/api/auth/*`, `/api/health` |
-| Authenticated user | `/dashboard`, `/api/accounts*`, `/api/transactions*` |
+| Authenticated user | `/dashboard`, `/api/accounts*`, `/api/transactions*`, `/api/categories` |
 | Other users' data | Never accessible; all queries filtered by `userId` |
 
 Rules:
@@ -147,6 +149,7 @@ Rules:
 | `/api/accounts/:id` | Private | Delete owned account |
 | `/api/transactions` | Private | List / create transactions |
 | `/api/transactions/:id` | Private | Delete owned transaction |
+| `/api/categories` | Private | List merged categories / add a custom category |
 | `/api/health` | Public | Database health probe |
 | unknown | Public | Custom 404 page |
 
@@ -189,6 +192,8 @@ Rules:
 | BR-10 | Users can only read or modify their own rows. |
 | BR-11 | Money totals are never converted across currencies; mixed totals show `—`. |
 | BR-12 | Dates are stored at UTC midnight and displayed in UTC. |
+| BR-13 | Category names are unique per user; built-in names are reserved. |
+| BR-14 | Transactions store the category name as a snapshot, not a foreign key. |
 | BR-13 | The current month starts at 00:00 UTC on day 1. |
 | BR-14 | Seed transactions insert only when none of the fixed demo IDs exist. |
 
@@ -203,7 +208,7 @@ Rules:
 | Views | No dedicated transactions page, search, filters, or date ranges |
 | Pagination | Dashboard shows 8; API caps at 100; no paging UI |
 | Currencies | No FX conversion; mixed-currency totals show `—` |
-| Categories | Free text, no category entity or management screen |
+| Categories | Custom categories can be added; no rename/delete or management screen |
 | Budgets | No budgets, charts, or reports |
 | Auth | No password reset, email verification, 2FA, or session revocation |
 | Abuse prevention | No rate limiting, lockout, or CAPTCHA |
@@ -212,7 +217,7 @@ Rules:
 | Deletion | Hard deletes only; no soft delete, archive, or audit trail |
 | Time | UTC only; no user timezone/locale settings |
 | Integrity | Balances depend on the app; direct SQL edits can desynchronize them |
-| Testing | Automated suite is being backfilled; current features were manually verified |
+| Testing | Vitest unit/route tests exist; integration, E2E, and broader backfill are in progress |
 | Observability | Console logs only; no metrics/tracing |
 
 ---
@@ -269,6 +274,7 @@ Rules:
 | --- | --- |
 | Account | A financial container (cash, bank, card, etc.) with a currency and balance |
 | Transaction | A single income or expense recorded against an account |
+| Category | A label for a transaction; built-ins plus user-defined custom names |
 | Current balance | Account balance after all applied transactions |
 | Starting balance | Balance supplied when the account is created |
 | FSD | Functional Specification Document |

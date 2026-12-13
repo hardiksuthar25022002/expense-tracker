@@ -46,6 +46,7 @@ Committed history:
 | `20261207025907_init` | `users` table |
 | `20261207032359_add_accounts` | `accounts` table, `AccountType` enum |
 | `20261212130751_add_transactions` | `transactions` table, `TransactionType` enum |
+| `20261213000000_add_categories` | `categories` table |
 
 **Acceptance criteria**
 

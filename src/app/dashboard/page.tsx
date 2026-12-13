@@ -6,6 +6,7 @@ import { DeleteAccountButton } from "@/components/delete-account-button";
 import { DeleteTransactionButton } from "@/components/delete-transaction-button";
 import { accountTypeMeta, formatMoney } from "@/lib/accounts";
 import { getCurrentUser } from "@/lib/auth";
+import { mergeCategoryNames } from "@/lib/categories";
 import { prisma } from "@/lib/prisma";
 import { formatTransactionDate } from "@/lib/transactions";
 
@@ -27,48 +28,58 @@ export default async function DashboardPage() {
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
   );
 
-  const [accounts, recentTransactions, transactionCount, monthExpenses] =
-    await Promise.all([
-      prisma.account.findMany({
-        where: { userId: user.id },
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          name: true,
-          type: true,
-          currency: true,
-          balance: true,
+  const [
+    accounts,
+    recentTransactions,
+    transactionCount,
+    monthExpenses,
+    customCategories,
+  ] = await Promise.all([
+    prisma.account.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        currency: true,
+        balance: true,
+      },
+    }),
+    prisma.transaction.findMany({
+      where: { userId: user.id },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      take: 8,
+      select: {
+        id: true,
+        type: true,
+        amount: true,
+        category: true,
+        description: true,
+        date: true,
+        account: {
+          select: { name: true, currency: true },
         },
-      }),
-      prisma.transaction.findMany({
-        where: { userId: user.id },
-        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-        take: 8,
-        select: {
-          id: true,
-          type: true,
-          amount: true,
-          category: true,
-          description: true,
-          date: true,
-          account: {
-            select: { name: true, currency: true },
-          },
-        },
-      }),
-      prisma.transaction.count({ where: { userId: user.id } }),
-      prisma.transaction.findMany({
-        where: {
-          userId: user.id,
-          type: "EXPENSE",
-          date: { gte: monthStart },
-        },
-        select: {
-          amount: true,
-          account: { select: { currency: true } },
-        },
-      }),
-    ]);
+      },
+    }),
+    prisma.transaction.count({ where: { userId: user.id } }),
+    prisma.transaction.findMany({
+      where: {
+        userId: user.id,
+        type: "EXPENSE",
+        date: { gte: monthStart },
+      },
+      select: {
+        amount: true,
+        account: { select: { currency: true } },
+      },
+    }),
+    prisma.category.findMany({
+      where: { userId: user.id },
+      orderBy: { name: "asc" },
+      select: { name: true },
+    }),
+  ]);
 
   const firstName = user.name.split(/\s+/)[0];
   const memberSince = new Intl.DateTimeFormat("en-US", {
@@ -139,6 +150,9 @@ export default async function DashboardPage() {
     name: account.name,
     currency: account.currency,
   }));
+  const categoryOptions = mergeCategoryNames(
+    customCategories.map((category) => category.name),
+  );
 
   return (
     <div className="space-y-8">
@@ -267,7 +281,10 @@ export default async function DashboardPage() {
                 Income and expenses across your accounts.
               </p>
             </div>
-            <AddTransactionDialog accounts={accountOptions} />
+            <AddTransactionDialog
+              accounts={accountOptions}
+              categories={categoryOptions}
+            />
           </div>
 
           {recentTransactions.length === 0 ? (
@@ -299,6 +316,7 @@ export default async function DashboardPage() {
               <div className="mt-6">
                 <AddTransactionDialog
                   accounts={accountOptions}
+                  categories={categoryOptions}
                   buttonLabel="Add your first transaction"
                 />
               </div>

@@ -84,6 +84,7 @@ Residual session risks:
 | API guard | Each private handler calls `getCurrentUser()` and returns 401 |
 | Account reads/writes | `where: { userId }` |
 | Transaction reads/writes | `where: { userId }` |
+| Category reads/writes | `where: { userId }`; duplicates scoped to user |
 | Transaction creation | Verifies `account.findFirst({ id, userId })` |
 | Foreign IDs | `404` (not 403) |
 | Admin paths | None exist |
@@ -229,8 +230,9 @@ For every private endpoint:
 
 ### Current status
 
-No automated security tests. Manual verification only; this suite is a backlog
-item under the [process](../PROCESS.md).
+Category route tests cover unauthenticated access and per-user duplicate
+checks. Broader auth/IDOR/security coverage remains a backlog item under the
+[process](../PROCESS.md).
 
 ---
 
@@ -240,7 +242,7 @@ item under the [process](../PROCESS.md).
 | --- | --- | --- |
 | §2 Controls | `auth.ts`, validation, Prisma scoping, Dockerfile | unit + integration + ops |
 | §3 Session design | `src/lib/auth.ts` | unit + integration |
-| §4 Authorization | route handlers, dashboard layout | integration |
+| §4 Authorization | route handlers, dashboard layout, category scoping | integration |
 | §5 Privacy | selected fields, no analytics | integration/review |
 | §6 Threat notes | controls above | security tests |
 | §7 Known gaps | documented backlog | tracked below |

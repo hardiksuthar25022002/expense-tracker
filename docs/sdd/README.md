@@ -11,8 +11,8 @@ and tests.
 | --- | --- |
 | Product | Ledgerly — expense tracker |
 | Document set | Software Design Documents |
-| Version | 1.0 |
-| Date | December 12, 2026 |
+| Version | 1.1 |
+| Date | December 13, 2026 |
 | Status | Implemented — milestones 1–3 |
 | Process | [FSD → SDD → code → tests → commit & push](../PROCESS.md) |
 
@@ -22,7 +22,7 @@ and tests.
 | --- | --- | --- |
 | [001 — Authentication](./001-authentication.md) | [FSD 001](../fsd/001-authentication.md) | Sessions, auth APIs, guards, forms |
 | [002 — Accounts](./002-accounts.md) | [FSD 002](../fsd/002-accounts.md) | Account model, CRUD APIs, dialogs, cards |
-| [003 — Transactions](./003-transactions.md) | [FSD 003](../fsd/003-transactions.md) | Transaction model, atomic balance sync, APIs, UI |
+| [003 — Transactions](./003-transactions.md) | [FSD 003](../fsd/003-transactions.md) | Transaction model, categories, atomic balance sync, APIs, UI |
 | [004 — Dashboard](./004-dashboard.md) | [FSD 004](../fsd/004-dashboard.md) | Server data assembly, metrics, activity rendering |
 | [005 — Platform](./005-platform.md) | [FSD 005](../fsd/005-platform.md) | Docker, migrations, health, configuration |
 | [006 — Persistence](./006-persistence.md) | [FSD 006](../fsd/006-data-model.md) | Prisma client, schema access, integrity, seeding |
@@ -40,7 +40,7 @@ and tests.
 | Money | PostgreSQL `numeric(14,2)`, serialized as strings, rounded to 2 decimals |
 | Authorization | Every read/write scoped by `userId`; foreign resources return `404` |
 | Mutations | Account/transaction invariants enforced inside Prisma transactions |
-| Tests | See [process](../PROCESS.md); current baseline is manual |
+| Tests | Vitest unit/route tests; DB integration and E2E in progress ([process](../PROCESS.md)) |
 | Delivery | Docker Compose: db + migrate + app |
 
 ## 4. Conventions
@@ -58,3 +58,4 @@ and tests.
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 2026-12-12 | Initial SDD set for implemented features |
+| 1.1 | 2026-12-13 | Per-user custom categories, default category, Vitest baseline |

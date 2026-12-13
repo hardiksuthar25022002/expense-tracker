@@ -65,8 +65,9 @@ throws an explicit error instead of issuing weak sessions.
 - Protected pages redirect to `/login` when no user exists.
 - Each private API independently returns `401` when unauthenticated.
 - Account queries use `{ id, userId }`; transaction queries use
-  `{ id, userId }`.
+  `{ id, userId }`; category queries use `{ userId }`.
 - Creating a transaction verifies the account belongs to the user.
+- Custom category uniqueness and duplicate checks are scoped to the user.
 - Foreign or missing resources return `404`.
 - There is no admin or cross-user access path.
 
@@ -79,6 +80,7 @@ Collected data:
 - Name, email, bcrypt password hash.
 - Financial account names, types, currencies, balances.
 - Transaction amounts, categories, notes, and dates.
+- Custom category names defined by the user.
 
 Data is stored only in the application's PostgreSQL database. There are no
 third-party analytics, auth providers, or external sync services.
